@@ -2,7 +2,7 @@
 import { useState, useRef, useEffect } from "react";
 import "./ResumeAnalyzer.css";
 
-const API_BASE = "http://localhost:5000/api";
+const API_BASE = import.meta.env.VITE_API_URL || "/api";
 
 // ─── Animated Number ──────────────────────────────────────────
 function AnimatedNumber({ target }) {

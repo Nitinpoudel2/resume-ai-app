@@ -12,7 +12,11 @@ const analyzeRoutes  = require("./routes/analyze");
 const db             = require("./db");
 
 const app = express();
-app.use(cors({ origin: process.env.CLIENT_URL || "http://localhost:3000" }));
+app.use(cors({
+  origin: process.env.CLIENT_URL
+    ? process.env.CLIENT_URL.split(",")
+    : ["http://localhost:3000", "http://localhost"],
+}));
 app.use(express.json());
 
 // Ensure uploads dir exists
@@ -25,5 +29,27 @@ app.use("/api/analyze", authMiddleware, analyzeRoutes);
 
 app.get("/api/health", (req, res) => res.json({ status: "ok" }));
 
+// Auto-initialize schema on startup
+async function initSchema() {
+  try {
+    const schemaPath = path.join(__dirname, "..", "database", "schema.sql");
+    if (fs.existsSync(schemaPath)) {
+      const schema = fs.readFileSync(schemaPath, "utf8");
+      const statements = schema
+        .split(";")
+        .map((s) => s.trim())
+        .filter((s) => s && !s.startsWith("--"));
+      for (const stmt of statements) {
+        try { await db.query(stmt); } catch {}
+      }
+      console.log("Schema initialized");
+    }
+  } catch (err) {
+    console.log("Schema init skipped:", err.message);
+  }
+}
+
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+initSchema().then(() => {
+  app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+});
