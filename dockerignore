@@ -1,0 +1,30 @@
+# .dockerignore — project root
+# Keeps node_modules, secrets, and dev files out of Docker images
+
+# Never copy node_modules — npm install runs inside container
+**/node_modules
+**/.npm
+
+# Never copy .env files — env vars are set in docker-compose.yml
+**/.env
+**/*.env
+
+# Git history not needed
+.git
+.gitignore
+
+# Editor files
+.vscode
+.idea
+
+# Build artifacts (frontend builder stage handles this)
+**/dist
+**/.cache
+
+# Logs
+**/*.log
+**/logs
+
+# OS files
+.DS_Store
+Thumbs.db

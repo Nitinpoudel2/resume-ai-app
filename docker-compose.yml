@@ -1,0 +1,102 @@
+# docker-compose.yml — ROOT of your project
+# ─────────────────────────────────────────────
+# The boss file. One command starts everything:
+#   docker-compose up --build
+#
+# Three services start IN ORDER:
+#   1. mysql    → database starts first
+#   2. backend  → waits for mysql to be healthy, then starts
+#   3. frontend → starts and proxies API calls to backend
+# ─────────────────────────────────────────────
+
+version: '3.8'
+
+services:
+
+  # ── 1. MySQL Database ──────────────────────
+  mysql:
+    image: mysql:8.0               # official MySQL image, no Dockerfile needed
+    container_name: aiproject_db
+    restart: unless-stopped
+
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword      # change in production
+      MYSQL_DATABASE: aiproject_db           # database name created automatically
+      MYSQL_USER: aiproject_user             # app user (not root)
+      MYSQL_PASSWORD: aiproject_password     # change in production
+
+    ports:
+      - "3306:3306"                # expose so you can connect from MySQL Workbench/DBeaver
+
+    volumes:
+      # Persist data — without this, all data is lost when container stops
+      - mysql_data:/var/lib/mysql
+
+      # Auto-run your schema on first startup
+      # Any .sql file in this folder runs automatically when DB is first created
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-prootpassword"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # ── 2. Node.js Backend ─────────────────────
+  backend:
+    build:
+      context: ./backend           # where to find the Dockerfile
+      dockerfile: Dockerfile
+    container_name: aiproject_backend
+    restart: unless-stopped
+
+    # Wait for MySQL to pass healthcheck before starting backend
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+    environment:
+      # These override your .env file inside the container
+      # In production: set these in GitHub Secrets or your cloud platform
+      NODE_ENV: production
+      PORT: 5000
+
+      # Database connection — use service name "mysql" not "localhost"
+      # Inside Docker network, services talk to each other by name
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: aiproject_db
+      DB_USER: aiproject_user
+      DB_PASSWORD: aiproject_password
+
+      # Add any other env vars your backend needs:
+      # JWT_SECRET: your_jwt_secret
+      # ANTHROPIC_API_KEY: your_key
+
+    ports:
+      - "5000:5000"
+
+    volumes:
+      # Persist uploaded files across container restarts
+      - ./backend/uploads:/app/uploads
+
+  # ── 3. React Frontend ──────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: aiproject_frontend
+    restart: unless-stopped
+
+    depends_on:
+      - backend                    # backend should be up before frontend serves
+
+    ports:
+      - "80:80"                    # your app is at http://localhost
+
+    # No env vars needed — nginx proxies /api calls to backend
+
+# ── Volumes ────────────────────────────────
+volumes:
+  mysql_data:                      # named volume — data persists even if container is deleted
