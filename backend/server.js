@@ -20,8 +20,8 @@ const uploadDir = path.join(__dirname, "uploads");
 if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir);
 
 app.use("/api/auth",    authRoutes);
-app.use("/api/jobs",    jobRoutes);
-app.use("/api/analyze", analyzeRoutes);
+app.use("/api/jobs",    authMiddleware, jobRoutes);
+app.use("/api/analyze", authMiddleware, analyzeRoutes);
 
 app.get("/api/health", (req, res) => res.json({ status: "ok" }));
 

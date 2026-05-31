@@ -2,7 +2,7 @@ import { useState, useRef } from "react";
 import "./styles.css";
 import ResumeAnalyzer from "./ResumeAnalyzer";
 
-const API_BASE = "http://localhost:5000/api";
+const API_BASE = "/api";
 const DEMO_USER = { id: 0, name: "Demo User", email: "demo@resumeai.com" };
 
 function getToken() {

@@ -21,7 +21,7 @@ services:
 
     environment:
       MYSQL_ROOT_PASSWORD: rootpassword      # change in production
-      MYSQL_DATABASE: aiproject_db           # database name created automatically
+      MYSQL_DATABASE: resume_ai              # must match schema.sql
       MYSQL_USER: aiproject_user             # app user (not root)
       MYSQL_PASSWORD: aiproject_password     # change in production
 
@@ -57,22 +57,20 @@ services:
         condition: service_healthy
 
     environment:
-      # These override your .env file inside the container
-      # In production: set these in GitHub Secrets or your cloud platform
       NODE_ENV: production
       PORT: 5000
+      CLIENT_URL: http://localhost
 
-      # Database connection — use service name "mysql" not "localhost"
-      # Inside Docker network, services talk to each other by name
+      # Database connection
       DB_HOST: mysql
       DB_PORT: 3306
-      DB_NAME: aiproject_db
+      DB_NAME: resume_ai
       DB_USER: aiproject_user
       DB_PASSWORD: aiproject_password
 
-      # Add any other env vars your backend needs:
-      # JWT_SECRET: your_jwt_secret
-      # ANTHROPIC_API_KEY: your_key
+      # Required: set your own values below
+      JWT_SECRET: change_me_to_a_random_secret
+      ANTHROPIC_API_KEY: your_anthropic_api_key_here
 
     ports:
       - "5000:5000"

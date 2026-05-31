@@ -9,9 +9,6 @@ const { parseJobDescription } = require("../services/jdParser");
 const { rebuildResume } = require("../services/aiAgent");
 const { generatePdf, generateDocx } = require("../services/documentGenerator");
 
-// Hardcoded demo user — we will replace with real auth later
-const DEMO_USER = { id: 1, name: "Demo User", email: "demo@resumeai.com" };
-
 // ─── Multer config ────────────────────────────────────
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, path.join(__dirname, "../uploads")),
@@ -35,7 +32,7 @@ const upload = multer({
 
 // ─── POST /api/jobs/create ────────────────────────────
 router.post("/create", upload.single("resume"), async (req, res) => {
-  const user = DEMO_USER;
+  const user = req.user;
 
   if (!req.file)
     return res.status(400).json({ message: "Resume file required" });
@@ -156,7 +153,7 @@ async function processJob(
 
 // ─── GET /api/jobs ────────────────────────────────────
 router.get("/", async (req, res) => {
-  const user = DEMO_USER;
+  const user = req.user;
   try {
     const [jobs] = await db.query(
       `SELECT rj.id, rj.status, rj.ats_score, rj.created_at, rj.completed_at,
@@ -177,7 +174,7 @@ router.get("/", async (req, res) => {
 
 // ─── GET /api/jobs/:id ────────────────────────────────
 router.get("/:id", async (req, res) => {
-  const user = DEMO_USER;
+  const user = req.user;
   try {
     const [rows] = await db.query(
       `SELECT rj.*, r.original_filename, r.parsed_text AS parsed_resume_text
@@ -196,7 +193,7 @@ router.get("/:id", async (req, res) => {
 
 // ─── GET /api/jobs/:id/download ──────────────────────
 router.get("/:id/download", async (req, res) => {
-  const user = DEMO_USER;
+  const user = req.user;
   const format = req.query.format === "docx" ? "docx" : "pdf";
   try {
     const [rows] = await db.query(
@@ -239,7 +236,7 @@ router.get("/:id/download", async (req, res) => {
 
 // ─── DELETE /api/jobs/:id ─────────────────────────────
 router.delete("/:id", async (req, res) => {
-  const user = DEMO_USER;
+  const user = req.user;
   try {
     await db.query("DELETE FROM rebuild_jobs WHERE id = ? AND user_id = ?", [
       req.params.id,
